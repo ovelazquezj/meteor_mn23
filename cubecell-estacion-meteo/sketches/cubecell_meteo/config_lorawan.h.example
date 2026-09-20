@@ -1,0 +1,66 @@
+/**
+ * ============================================================================
+ *  config_lorawan.h.example  -  PLANTILLA DE CREDENCIALES Y RED
+ * ============================================================================
+ *
+ *  COPIA ESTE ARCHIVO como `config_lorawan.h` (sin la extension .example) y
+ *  pon dentro la Application Key de TU device. El archivo real esta en el
+ *  .gitignore a proposito: la AppKey es una credencial y este repositorio es
+ *  publico.
+ *
+ *      cp config_lorawan.h.example config_lorawan.h
+ *
+ *  Las tres credenciales OTAA se escriben como arreglos de bytes, en el MISMO
+ *  orden en que ChirpStack las muestra (boton MSB/LSB del campo en "MSB"):
+ *
+ *     ChirpStack muestra   62 38 51 f5 18 c9 21 35
+ *     aqui se escribe      { 0x62, 0x38, 0x51, 0xF5, 0x18, 0xC9, 0x21, 0x35 }
+ *
+ *  Nota sobre que es secreto y que no: en OTAA la unica credencial es la
+ *  Application Key. El Device EUI y el Join EUI son identificadores publicos,
+ *  equivalentes a un numero de serie, y no comprometen nada por si solos.
+ * ============================================================================
+ */
+#pragma once
+
+/* 1) Device EUI (8 bytes, MSB) -> ChirpStack: "Device EUI (EUI64)"
+ *    Identificador, no es secreto. Este es el del device "itpa-meteor-lora". */
+#define PICARO_DEV_EUI    { 0x62, 0x38, 0x51, 0xF5, 0x18, 0xC9, 0x21, 0x35 }
+
+/* 2) Join EUI (8 bytes, MSB)   -> ChirpStack: "Join EUI (EUI64)"
+ *    En la pila de Heltec se llama "appEui": es el mismo dato. Tampoco es
+ *    secreto. */
+#define PICARO_JOIN_EUI   { 0x28, 0x80, 0x61, 0x53, 0xB3, 0xDD, 0xAD, 0xEB }
+
+/* 3) Application key (16 bytes, MSB) -> ChirpStack: pestana "OTAA keys",
+ *    campo "Application key".
+ *
+ *    ESTA ES LA LLAVE SECRETA. Sustituye los ceros por la tuya. Con ella
+ *    cualquiera puede suplantar el nodo y descifrar su trafico, asi que no
+ *    debe acabar en un repositorio publico. */
+#define PICARO_APP_KEY    { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, \
+                            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 }
+
+/* ===========================================================================
+ *  Parametros de red (normalmente NO se tocan)
+ * ========================================================================= */
+
+/* Sub-banda de US915 que usan los gateways del curso: la 2 (canales 8-15,
+ * 903.9-905.3 MHz). En la pila de Heltec se expresa como una mascara de
+ * canales; el sketch la construye a partir de este numero (1..8). */
+#define PICARO_SUBBAND             2
+
+/* Cada cuantos SEGUNDOS se envia un paquete. Para la demo, 60 s. La pila
+ * anade hasta 1 s aleatorio para no chocar con otros nodos. */
+#define PICARO_UPLINK_INTERVAL_S   60
+
+/* Puerto de aplicacion (fPort) del uplink. El codec de ChirpStack lo usa. */
+#define PICARO_UPLINK_FPORT        2
+
+/* Cada cuantos uplinks se pide uno CONFIRMADO (con ACK del servidor), para
+ * ver un downlink real y comprobar que el enlace sigue vivo. 0 = nunca. */
+#define PICARO_CONFIRMED_EVERY     5
+
+/* Reintentos de un uplink confirmado sin ACK antes de darlo por perdido.
+ * A partir del 3o la pila baja el datarate (ver comentario en el .ino). */
+#define PICARO_CONFIRMED_TRIALS    4

@@ -1,0 +1,22 @@
+# Credenciales. La Application Key de LoRaWAN es un secreto y este
+# repositorio es publico. Cada quien copia las plantillas .example y pone
+# las suyas. Ver cubecell-estacion-meteo/README.md, Paso 5.
+cubecell-estacion-meteo/credentials.json
+cubecell-estacion-meteo/sketches/cubecell_meteo/config_lorawan.h
+
+# Capturas del monitor serie: se regeneran en cada ejecucion
+logs/
+*.log
+
+# Artefactos de compilacion de Arduino / arduino-cli
+build/
+*.hex
+*.elf
+*.bin
+*.map
+
+# Temporales
+*.tmp
+~$*
+Thumbs.db
+desktop.ini
