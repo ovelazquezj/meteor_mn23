@@ -18,6 +18,7 @@ Investigación y diseño de la estación terrena para captar las transmisiones L
 |---|---|
 | [`Investigacion_Meteor-M_N2-3.md`](Investigacion_Meteor-M_N2-3.md) | Ficha técnica del satélite, instrumentos, enlaces de bajada y estado operativo, con fuentes académicas y documentos oficiales de Roshydromet |
 | [`Estacion_Receptora_Hardware_Software_y_Calculo_Dipolo.md`](Estacion_Receptora_Hardware_Software_y_Calculo_Dipolo.md) | Hardware y software necesarios, cálculo de la antena dipolo en V y balance de enlace completo |
+| [`Guia_Prueba_de_Campo.md`](Guia_Prueba_de_Campo.md) | Cómo conectar el hardware comprado, instalar SatDump en Windows, probar en el banco y recibir el primer pase en campo |
 
 Puntos clave de esa parte:
 
