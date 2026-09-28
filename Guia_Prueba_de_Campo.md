@@ -1,309 +1,333 @@
-# Guía de puesta en marcha y prueba de campo de la estación receptora Meteor-M
+# Guía paso a paso: puesta en marcha y prueba de campo de la estación receptora Meteor-M
 
-Fecha: 25 de septiembre de 2026
-Objetivo: conectar el hardware comprado, instalar y configurar el software en Windows, verificar la cadena en el banco y recibir un primer pase LRPT de Meteor-M N2-3 o N2-4 en campo.
-
-Este documento parte del diseño de [`Estacion_Receptora_Hardware_Software_y_Calculo_Dipolo.md`](Estacion_Receptora_Hardware_Software_y_Calculo_Dipolo.md) y lo adapta a lo que realmente se compró según [`BOM.xlsx`](BOM.xlsx).
+Objetivo: dejar funcionando la estación y recibir un pase LRPT (137 MHz) de Meteor-M N2-4 o N2-3. Los pasos están numerados en el orden en que se deben hacer.
 
 ---
 
-## 0. Antes de nada: revisar lo que llegó
+## Hardware de la estación
 
-El equipo comprado es:
-
-| Componente | Modelo | Conector |
+| Componente | Modelo | Conectores |
 |---|---|---|
-| Antena | AUNMAS, dipolo en V telescópico, 78–415 MHz | SMA hembra |
-| LNA | Nooelec **SAWbird+ NOAA**, filtro SAW + LNA, centrado en 137 MHz | SMA hembra (IN y OUT) y micro-USB de alimentación |
-| Receptor | Nooelec **NESDR SMArt** (RTL2832U + R820T2, TCXO 0.5 ppm, carcasa de aluminio) | SMA hembra y USB |
-| Cable | Coaxial RG-6, 5 m | F |
+| Antena | AUNMAS dipolo en V telescópico, 78–415 MHz | SMA hembra |
+| Amplificador (LNA + filtro) | Nooelec SAWbird+ NOAA, centrado en 137 MHz | SMA hembra de entrada, SMA hembra de salida, micro-USB de alimentación |
+| Receptor SDR | Nooelec NESDR SMArt (RTL2832U + R820T2, TCXO 0.5 ppm) | SMA hembra, USB |
+| Cable | Coaxial RG-6, 5 m | F macho |
 | Mástil | Tubo de PVC, 3 m | – |
+| Computadora | Laptop con Windows 10/11 | USB |
 
-### 0.1 El NESDR SMArt no tiene bias-tee
+## Material adicional necesario
 
-El diseño original suponía un RTL-SDR Blog V4, que puede alimentar el LNA por el mismo coaxial. El **NESDR SMArt no tiene bias-tee**, así que en esta estación el **SAWbird+ NOAA se alimenta siempre por su puerto micro-USB**, con un power bank de 5 V junto a la antena. En SatDump la opción Bias-Tee queda apagada o simplemente no tiene efecto.
-
-Para rendimiento no cambia nada: la TCXO de 0.5 ppm del NESDR es incluso más estable que la del V4, y a 137 MHz ambos sintonizadores se comportan de forma parecida.
-
-### 0.2 Lista de conectores y accesorios que faltan en el BOM
-
-La antena AUNMAS tiene **SMA hembra**, el SAWbird+ tiene **SMA hembra** en entrada y salida, y el receptor tiene **SMA hembra**. El cable RG-6 termina en **conectores F**. Por eso hacen falta adaptadores que no aparecen en el BOM:
-
-| Pieza | Cantidad | Para qué |
+| Pieza | Cantidad | Uso |
 |---|---|---|
-| Adaptador **F hembra a SMA macho** | 2 | Uno en cada punta del RG-6 (lado antena o LNA, y lado receptor) |
-| Conectores F macho de compresión o rosca para RG-6 | 2 | Solo si el RG-6 se compró sin conectores |
-| Cable o adaptador **SMA macho a SMA macho**, 15–30 cm | 1 | Unir la antena con la entrada del SAWbird+ (configuración B) |
-| Power bank USB de 5 V y cable micro-USB | 1 | Alimentar el SAWbird+ (obligatorio con el NESDR SMArt) y opcionalmente la laptop |
-| Cable de extensión USB 2.0 de 1–2 m | 1 | Separar el receptor de la laptop para reducir el ruido que ésta genera |
-| Brújula (o app de brújula en el teléfono) | 1 | Orientar la V de norte a sur |
-| Cinchos, cinta de aislar y una bolsa o caja plástica | – | Fijar el coaxial y proteger el LNA de la lluvia |
+| Adaptador F hembra a SMA macho | 2 | Uno en cada extremo del RG-6 |
+| Cable SMA macho a SMA macho, 15–30 cm | 1 | Antena → entrada del SAWbird+ |
+| Power bank de 5 V con cable micro-USB | 1 | Alimentar el SAWbird+ (el NESDR SMArt no lo alimenta por el coaxial) |
+| Extensión USB 2.0 de 1–2 m | 1 | Separar el receptor de la laptop para reducir ruido |
+| Brújula o app de brújula | 1 | Orientar la antena |
+| Cinchos, cinta de aislar, bolsa o caja plástica | – | Fijar el cable y proteger el amplificador |
 
-Si se compró RG-58 en vez de RG-6, suele venir ya con SMA y no hacen falta los adaptadores F.
+## Cadena de recepción
+
+```
+Dipolo V ── SMA-M/SMA-M ── [IN] SAWbird+ NOAA [OUT] ── adaptador ── RG-6 5 m ── adaptador ── NESDR SMArt ── USB ── laptop (SatDump)
+                                     │
+                               micro-USB
+                                     │
+                               power bank 5 V
+```
+
+**Conexiones del SAWbird+ NOAA.** Tiene dos conectores SMA, uno en cada extremo, marcados como entrada y salida. La señal siempre entra por la entrada y sale por la salida:
+
+| Conector del SAWbird+ | Se conecta a |
+|---|---|
+| Entrada (**IN** o **INPUT**) | **La antena**, con el cable corto SMA-M/SMA-M |
+| Salida (**OUT** o **OUTPUT**) | **El cable RG-6 que baja al NESDR SMArt** |
+| Micro-USB | El power bank |
+
+Si se conecta al revés, el amplificador no amplifica y la señal prácticamente desaparece.
+
+El amplificador va arriba, junto a la antena. El power bank va sujeto al mástil junto al amplificador.
 
 ---
 
-## 1. Conexión del hardware
+## Fase 1. Preparar la laptop (una sola vez, con internet)
 
-### 1.1 Armar la antena
+**Paso 1. Instalar el driver del receptor con Zadig.**
 
-La AUNMAS es un dipolo en V telescópico con base de PCB y salida SMA hembra. Se ajusta así:
-
-1. Extender cada brazo telescópico hasta **53 cm**, medidos desde el centro de la base (el punto donde el brazo toca la placa) hasta la punta. Los dos brazos deben medir lo mismo.
-2. Abrir los brazos a **120°** entre sí. Con un transportador del teléfono o marcando el ángulo en un cartón basta.
-3. Montar la antena **horizontal**, con los dos brazos en un plano paralelo al suelo.
-4. Orientar la V de modo que su **eje de simetría apunte de norte a sur**. Da igual si el vértice mira al norte o al sur.
-5. Fijar la base al tubo de PVC a **2 m o más** del suelo natural, lejos al menos 1 m de muros, rejas o cables. Si se monta sobre una azotea de lámina, la altura óptima sobre la lámina es 0.5–0.6 m (sección 3.4 del documento de diseño).
-
-El montaje sobre un tripié o un tubo que se pueda girar a mano es útil con el N2-3: su señal se desvanece durante el pase y a veces se recupera girando la V ±30°.
-
-### 1.2 Configuración A: sin LNA (opcional, para comparar)
-
-```
-Dipolo V (SMA-H)
-   └─ adaptador SMA-M / F-H
-        └─ RG-6, 5 m (F-M en ambos extremos)
-             └─ adaptador F-H / SMA-M
-                  └─ receptor NESDR SMArt (SMA-H)
-                       └─ extensión USB ─ laptop con SatDump
-```
-
-- Apretar los SMA solo con los dedos. Una llave dobla el pin central.
-- Según el balance de enlace, sin LNA se espera decodificar el N2-4 desde unos 10° de elevación en campo abierto y el N2-3 solo en pases altos (≥ 30–45°).
-
-### 1.3 Configuración B: con SAWbird+ NOAA (configuración definitiva)
-
-```
-Dipolo V (SMA-H)
-   └─ SMA-M / SMA-M, 15–30 cm
-        └─ SAWbird+ NOAA  [IN]       (junto a la antena, en el mástil)
-                          [OUT]
-                             └─ adaptador SMA-M / F-H
-                                  └─ RG-6, 5 m
-                                       └─ adaptador F-H / SMA-M
-                                            └─ NESDR SMArt (SMA-H) ─ USB ─ laptop
-
-Alimentación del SAWbird+:
-  micro-USB del SAWbird+ ─ power bank de 5 V sujeto al mástil
-```
-
-- **Respetar el sentido**: la antena va a la entrada del LNA (marcada "IN" o "RF IN") y el cable hacia el receptor sale por "OUT". Al revés, el LNA no amplifica y la señal se pierde.
-- El LNA va **arriba, junto a la antena**, no junto a la laptop. Así la pérdida del coaxial queda después de la amplificación.
-- El power bank va sujeto al mástil junto al LNA, con un cable micro-USB corto. Encenderlo antes del pase; algunos power bank se apagan solos con consumos bajos, así que conviene comprobar que el LED del LNA sigue encendido a los pocos minutos.
-- Envolver el LNA en una bolsa plástica o meterlo en una caja, dejando los cables saliendo hacia abajo para que no escurra agua a los conectores.
-- Fijar el coaxial al mástil con cinchos para que su peso no cuelgue de la antena ni del LNA.
-- Con el LNA alimentado, en la mayoría de modelos se enciende un LED. El consumo es de unos 170 mA; un power bank de 10 000 mAh dura muchas horas.
-
----
-
-## 2. Instalación del software en Windows
-
-### 2.1 Driver del receptor con Zadig (solo la primera vez)
-
-1. Conectar el receptor a un puerto USB. Windows lo detecta como "Bulk-In, Interface" o intenta instalarlo como sintonizador de TV; ignorar lo que haga.
-2. Descargar Zadig desde https://zadig.akeo.ie y ejecutarlo (no requiere instalación).
+1. Conectar el NESDR SMArt a un puerto USB. Si Windows intenta instalarlo como sintonizador de TV, ignorarlo.
+2. Descargar Zadig de https://zadig.akeo.ie y ejecutarlo.
 3. Menú **Options → List All Devices**.
-4. En la lista elegir **"Bulk-In, Interface (Interface 0)"**. Si aparece también "Interface 1", no tocarla.
-5. En el campo de la derecha seleccionar **WinUSB** y pulsar **Replace Driver** (o Install Driver).
-6. Si el receptor se conecta después en otro puerto USB, puede ser necesario repetir el proceso para ese puerto.
+4. Seleccionar **Bulk-In, Interface (Interface 0)**.
+5. En el cuadro de driver elegir **WinUSB** y pulsar **Replace Driver**. Esperar el mensaje de éxito.
 
-### 2.2 SatDump
+Usar siempre el mismo puerto USB. Si se cambia de puerto y SatDump no detecta el receptor, repetir este paso.
 
-SatDump hace todo el trabajo: control del receptor, demodulación, decodificación, imágenes y seguimiento de pases.
+**Paso 2. Instalar SatDump.**
 
-1. Descargar la versión estable más reciente para Windows (1.2.x o superior) desde https://www.satdump.org o desde la página de *Releases* de https://github.com/SatDump/SatDump.
-2. Instalar o descomprimir, y abrir `satdump-ui`.
-3. En **Settings**, sección de estación o QTH, poner las coordenadas del sitio de prueba: latitud 22.150, longitud −102.267, altitud 1900 m (ajustarlas si la prueba se hace en otro lugar). Guardar.
-4. En la misma sección de ajustes, actualizar los TLE (SatDump los descarga de CelesTrak). Esto requiere internet; hacerlo **antes** de salir a campo.
-5. Pestaña **Recorder**: elegir la fuente **RTL-SDR** y pulsar **Start**. Si aparece la cascada (waterfall) con ruido, el driver quedó bien. Pulsar **Stop**.
+1. Descargar la versión estable para Windows de https://www.satdump.org (esta guía está hecha para la versión 1.2.2).
+2. Instalar y abrir **SatDump**.
 
-Si SatDump no encuentra el receptor, revisar que Zadig haya instalado WinUSB en la interfaz 0 y cerrar cualquier otro programa que lo esté usando (solo un programa a la vez puede abrir el receptor).
+**Paso 3. Configurar la ubicación de la estación.**
 
-### 2.3 Herramientas de apoyo (opcionales)
+Pestaña **Settings**, sección **General SatDump**: escribir las coordenadas del sitio de recepción en **QTH Latitude**, **QTH Longitude** (negativa, porque es longitud oeste) y **QTH Altitude** (en metros). Las coordenadas se obtienen con el GPS del teléfono. Pulsar **Save** al final de la pestaña.
 
-| Herramienta | Para qué |
-|---|---|
-| **SDR++** (https://www.sdrpp.org) | Ver el espectro y comprobar el receptor con emisoras de FM en el banco |
-| **Python 3 + sgp4** (`pip install sgp4`) | Ejecutar `scripts/passes.py` para la tabla de pases del N2-3 |
-| **Look4Sat** (Android) | Ver azimut y elevación en tiempo real en el teléfono durante el pase |
+**Paso 4. Actualizar los TLE.**
 
-### 2.4 Hora del sistema
+En la misma sección **General SatDump**, renglón **Update TLEs Now**, pulsar **Update**. A la derecha aparece **Last updated** con la fecha de la última actualización. Repetir este paso antes de cada salida a campo.
 
-La predicción de pases y el Doppler dependen de la hora de la laptop. En **Configuración → Hora e idioma → Fecha y hora**, activar la hora automática y pulsar **Sincronizar ahora** antes de salir.
+**Paso 5. Sincronizar la hora.**
 
----
+En Windows: **Configuración → Hora e idioma → Fecha y hora**, activar hora automática y pulsar **Sincronizar ahora**.
 
-## 3. Prueba en el banco (antes de salir a campo)
+**Paso 6. Comprobar que SatDump ve el receptor.**
 
-Hacer estas pruebas en casa o en el laboratorio evita perder un pase por un conector flojo o un driver.
+En la pestaña **Recorder**, sección **Device**, elegir en la lista desplegable **Nooelec NESDR SMArt v5** y pulsar **Start**. Debe aparecer la cascada (waterfall) con ruido. Pulsar **Stop**.
 
-### 3.1 El receptor funciona
+**Controles de la pestaña Recorder en SatDump 1.2.2.** El panel izquierdo tiene secciones plegables. Las que se usan en esta guía son:
 
-1. Conectar al receptor la antena telescópica pequeña que trae el kit, o la AUNMAS directamente, **sin LNA**.
-2. En SatDump (Recorder) o SDR++: frecuencia **100.0 MHz**, muestreo 2.048 MS/s, ganancia 30 dB.
-3. En la cascada deben verse las emisoras de FM comercial como franjas anchas y brillantes. Si se ven, el receptor, el driver y el cable USB están bien.
-
-### 3.2 La cadena completa no pierde señal
-
-1. Armar la configuración que se usará en campo (A o B) con el RG-6 y los adaptadores.
-2. Sintonizar **137.5 MHz** con 1.024 MS/s.
-3. Sin LNA, el piso de ruido debe verse plano. Con el SAWbird+ NOAA alimentado, el piso de ruido debe **subir de forma visible** (varios dB) y verse una "joroba" de unos 2–3 MHz de ancho alrededor de 137.5 MHz: esa es la forma del filtro SAW. Si el piso no cambia al conectar el LNA, no está alimentado o está conectado al revés.
-4. Sintonizar de nuevo 100 MHz con el SAWbird+ NOAA puesto: la FM debe verse **muy atenuada o desaparecer**. Eso confirma que el filtro está trabajando.
-
-### 3.3 Ganancia
-
-| Configuración | Ganancia inicial en SatDump |
-|---|---|
-| A, sin LNA | 40–45 dB. Si con la cascada a 137.5 MHz aparecen muchas líneas o espejos de FM, bajar a 35 dB |
-| B, con SAWbird+ NOAA | 20–30 dB. Subir hasta que el piso de ruido suba 1–2 dB y no más; ganancia de más satura el receptor |
-
-Apuntar el valor que quedó bien para usarlo en campo.
-
----
-
-## 4. Planear el pase
-
-### 4.1 Elegir satélite y pase
-
-Para la **primera prueba** se recomienda apuntar a **Meteor-M N2-4** (NORAD 59051). Su antena funciona normalmente y su señal es unos 6 dB más fuerte que la del N2-3, así que valida la cadena sin depender de la suerte. Una vez que la estación decodifique el N2-4, se pasa al N2-3 (NORAD 57166), cuyo enlace es marginal.
-
-| Satélite | Pases diurnos (visible + IR) | Elevación mínima recomendada |
+| Sección | Control | Qué es |
 |---|---|---|
-| N2-4 | Por la tarde; órbita con cruce ecuatorial alrededor de las 15:00 hora solar | ≥ 20° con cualquier configuración |
-| N2-3 | Por la mañana, entre 08:30 y 11:30 hora local, de norte a sur | ≥ 30° con LNA; ≥ 45° sin LNA |
+| Device | Lista desplegable y botón de refrescar | Selección del receptor (Nooelec NESDR SMArt v5) |
+| Device | **Decimation** | Dejar en 1 |
+| Device | **MHz (LO offset)** | Desplazamiento para convertidores externos. **Debe estar en 0.** Cuando tiene un valor distinto de 0 su texto se pone verde y SatDump sintoniza el receptor en la frecuencia escrita menos ese valor |
+| Device | Frecuencia (dígitos grandes, etiqueta **Hz**) | Frecuencia de sintonía. Se escribe en MHz (ver abajo) |
+| Device | **Samplerate** | Velocidad de muestreo (solo se cambia con la captura detenida) |
+| Device | **PPM** | Corrección del oscilador; dejar en 0 |
+| Device | **LNA Gain** | Ganancia del receptor, en dB |
+| Device | **AGC** | Ganancia automática; dejar desactivado |
+| Device | **Bias-Tee** | Dejar desactivado |
+| Device | **Start / Stop** | Inicia o detiene el receptor y la cascada |
+| FFT | **FFT Max / FFT Min** | Límites de color de la cascada y del espectro |
+| Processing | Lista de pipelines y **Start** | Decodificación en vivo |
+| Recording | **Start** | Grabación de la señal cruda (baseband) |
 
-Los pases nocturnos también sirven para validar la recepción, pero solo traen el canal infrarrojo.
+Cómo escribir la frecuencia: mantener **Ctrl** y hacer clic sobre los dígitos grandes. Se abre un cuadro de texto con la etiqueta **MHz**; escribir la frecuencia **en MHz** (por ejemplo `97.3`) y pulsar Enter. Los dígitos grandes muestran después el valor en hercios (97 300 000). También se puede poner el cursor sobre un dígito y girar la rueda del ratón o usar las flechas arriba y abajo.
 
-Cómo obtener la lista de pases:
+Si no aparece el receptor: cerrar cualquier otro programa de radio y repetir el paso 1.
 
-- **SatDump**, pestaña de seguimiento (Tracking / Scheduler): seleccionar el satélite, ver la lista de próximos pases con hora, elevación máxima y azimut.
-- **Script del repo** (solo N2-3): descargar el TLE fresco y ejecutar el script desde su carpeta:
+---
 
-```bash
-cd scripts
-curl -o tle_57166.txt "https://celestrak.org/NORAD/elements/gp.php?CATNR=57166&FORMAT=TLE"
-python passes.py
-```
+## Fase 2. Armar la antena
 
-### 4.2 Verificar frecuencia y modo del día
+**Paso 7. Ajustar los brazos.** Extender cada brazo telescópico hasta **53 cm**, medidos desde el centro de la base hasta la punta. Los dos brazos deben quedar iguales.
 
-Roshydromet cambia la frecuencia y la tasa de símbolos sin aviso. El día anterior revisar en SatNOGS DB (https://db.satnogs.org) o en https://usradioguy.com qué está transmitiendo cada satélite:
+**Paso 8. Abrir la V.** Separar los brazos a **120°** entre sí.
 
-| Parámetro | Valores posibles |
+**Paso 9. Fijar la antena al tubo de PVC.** La antena debe quedar **horizontal** (los dos brazos paralelos al suelo). Conectar el cable SMA-M/SMA-M a la salida de la antena.
+
+**Paso 10. Fijar el amplificador al tubo**, justo debajo de la antena:
+
+1. **Entrada (IN) del SAWbird+ ← antena**: conectar el cable corto SMA-M/SMA-M entre la antena y la entrada **IN** del SAWbird+.
+2. **Salida (OUT) del SAWbird+ → NESDR SMArt**: conectar un adaptador F-H/SMA-M a la salida **OUT** del SAWbird+. Ahí se conectará el RG-6 que baja al receptor.
+3. Sujetar el SAWbird+ al tubo con cinchos y protegerlo con la bolsa o caja plástica, con los cables saliendo hacia abajo.
+4. Sujetar el power bank al tubo y dejar el cable micro-USB listo, sin conectar todavía.
+
+Apretar todos los conectores SMA solo con los dedos.
+
+---
+
+## Fase 3. Prueba en el banco (antes de salir a campo)
+
+Esta fase se puede hacer dentro de un edificio: sirve para comprobar el equipo, no para recibir un pase. Para los pases, la antena debe estar al aire libre (Fase 5), porque los muros y techos atenúan la señal del satélite y las instalaciones eléctricas y equipos del edificio agregan ruido.
+
+**Paso 11. Probar el receptor solo.**
+
+1. Conectar la antena directamente al NESDR SMArt, sin amplificador, con los brazos ya extendidos a 53 cm (paso 7).
+2. En SatDump, pestaña **Recorder**, sección **Device**, poner:
+   - **MHz (LO offset)**: `0`
+   - Frecuencia: `97.3` MHz (Ctrl + clic sobre los dígitos)
+   - **Samplerate**: 2.048 MS/s
+   - **LNA Gain**: 10 dB
+   - **AGC** y **Bias-Tee**: desactivados
+3. Pulsar **Start** en la sección Device. Hasta que no se pulsa Start, la cascada queda vacía.
+4. Deben verse las emisoras de FM como líneas verticales brillantes. Si la cascada se ve toda oscura o toda saturada de color, ajustar **FFT Max** y **FFT Min** en la sección FFT hasta que el ruido de fondo quede oscuro y las emisoras resalten.
+5. Pulsar **Stop**.
+
+La ganancia va baja porque las emisoras de FM llegan muy fuertes y saturan el receptor sin el filtro del SAWbird+. Una vez conectado el SAWbird+ (paso 12), la FM queda filtrada y se trabaja con más ganancia.
+
+**Paso 12. Probar la cadena completa.**
+
+1. Conectar todo como en el diagrama: antena → entrada **IN** del SAWbird+; salida **OUT** del SAWbird+ → RG-6 → NESDR SMArt → extensión USB → laptop.
+2. Conectar el power bank al micro-USB del SAWbird+. Debe encenderse su LED.
+3. En SatDump, sección **Device**: frecuencia `137.5` MHz, **Samplerate** 2.048 MS/s, **LNA Gain** 0 dB, **MHz (LO offset)** 0. Pulsar **Start**.
+4. Preparar la gráfica para leer el piso de ruido, en la sección **FFT**:
+   - Desactivar **Show Waterfall**, para que el espectro ocupe toda la altura.
+   - Subir **Avg Num** a 50–100, para que la línea de ruido quede lisa en vez de temblar.
+   - Ajustar **FFT Min** unos 10 dB por debajo de la línea de ruido y **FFT Max** unos 20 dB por encima. La escala siempre dibuja el mismo número de líneas, así que al estrechar el rango cada línea vale menos dB y el cambio se lee mejor.
+   - Anotar el valor en dB de la línea de ruido leyendo las etiquetas de la izquierda.
+5. Desconectar y volver a conectar el micro-USB del SAWbird+ mientras se mira el espectro: con el amplificador encendido el piso de ruido debe **subir** visiblemente y formar una joroba que ocupa casi todo el ancho de la pantalla, centrada en 137.5 MHz. Si no cambia, revisar el sentido IN/OUT y el LED.
+6. Cambiar la frecuencia a `97.3` MHz: la emisora que en el paso 11 se veía brillante debe verse muy atenuada o desaparecer. Esto confirma que el filtro funciona.
+
+**Paso 13. Ajustar la ganancia.**
+
+Con el SAWbird+ encendido, dejar **LNA Gain** entre **0 y 1.4 dB**. Apuntar este valor.
+
+El SAWbird+ ya amplifica unos 40 dB, y eso es suficiente. Medido con esta estación, el ruido amplificado dentro de la banda del filtro satura el receptor en cuanto se sube la ganancia del NESDR:
+
+| LNA Gain | Muestras saturadas |
+|---|---|
+| 0 dB | 0.01 % |
+| 0.9 dB | 0.25 % |
+| 1.4 dB | 0.77 % |
+| 7.7 dB | 2.6 % |
+| 12.5 dB | 4.3 % |
+| 22.9 dB | 23 % |
+| 28.0 dB | 36 % |
+
+Con ganancia baja no se pierde sensibilidad: aun en 0 dB, la joroba del filtro queda unos 30 dB por encima del ruido fuera de la banda, así que el ruido del propio receptor no influye. Subir la ganancia solo hace que la joroba se vea más alta en la gráfica, pero deforma la señal y el decodificador falla.
+
+**Paso 14.** Pulsar **Stop** en la sección **Device** y desconectar el power bank.
+
+---
+
+## Fase 4. Planear el pase (un día antes)
+
+**Paso 15. Elegir el satélite.** Para la primera prueba usar **Meteor-M N2-4**, que tiene la señal más fuerte. Cuando ya se haya recibido el N2-4, repetir con **Meteor-M N2-3**.
+
+**Paso 16. Elegir el pase.** En SatDump:
+
+1. Pestaña **Recorder**, desplegar la sección **Tracking** del panel izquierdo.
+2. Pulsar **Schedule and Config** y abrir la pestaña **Scheduling** de la ventana que aparece.
+3. En **Search All Satellites** escribir `METEOR`, seleccionar **METEOR-M2 4** (N2-4) y pasarlo a la lista de la derecha con **>>>**. Hacer lo mismo con **METEOR-M2 3** (N2-3).
+4. En **Scheduler Options**, activar **Display Local Time** y pulsar **Update Passes**.
+5. Aparece una línea de tiempo con los próximos pases de cada satélite. Al pasar el cursor sobre un pase se ve su elevación máxima.
+6. Elegir un pase de día con **elevación máxima ≥ 30°** (para el N2-3, ≥ 40°). Anotar hora de inicio (AOS), hora de fin (LOS) y elevación máxima.
+
+**Engage Autotrack** debe quedar **desactivado**: en esta guía la captura se inicia a mano.
+
+**Paso 17. Verificar frecuencia y modo del día.** Consultar el satélite en https://db.satnogs.org o https://usradioguy.com y anotar. En SatDump, 137.900 MHz aparece como **Primary** y 137.100 MHz como **Backup**.
+
+| Dato | Valores posibles |
 |---|---|
 | Frecuencia | 137.900 MHz o 137.100 MHz |
-| Tasa | 72k (lo habitual) u 80k |
+| Modo | 72k o 80k |
 
-El pipeline de SatDump se elige según la tasa: **METEOR M2-x LRPT 72k** o **METEOR M2-x LRPT 80k**.
+**Paso 18. Elegir el sitio.** Campo abierto o azotea alta, con el horizonte despejado hacia el norte y hacia el sur, lejos de líneas de alta tensión, antenas de telefonía y repetidoras de radio.
 
-### 4.3 Elegir el sitio
-
-Buscar un lugar con horizonte despejado hacia el norte y el sur, lejos de líneas de alta tensión, antenas de telefonía y repetidoras de radio de 150 MHz. Un campo abierto, una azotea alta o un cerro son buenos sitios; el balance de enlace muestra que el ruido urbano cuesta unos 5 dB, que en el N2-3 es la diferencia entre decodificar o no.
+**Paso 19. Cargar** la laptop y el power bank.
 
 ---
 
-## 5. Procedimiento en campo
+## Fase 5. Montaje en campo (30 minutos antes del pase)
 
-### 5.1 Qué llevar
+**Paso 20. Levantar el mástil** con la antena a **2 m o más** del suelo, lejos al menos 1 m de muros o metal.
 
-- Antena, mástil o tripié, LNA, RG-6 con adaptadores, receptor, extensión USB.
-- Laptop con batería llena, SatDump configurado y TLE actualizados.
-- Power bank cargado para el LNA, con su cable micro-USB.
-- Brújula, cinta de aislar, cinchos, bolsa plástica.
-- Hoja de registro (sección 7) y la tabla de pases impresa o en el teléfono.
+**Paso 21. Orientar la antena.** Con la brújula, girar la V para que su eje de simetría apunte de **norte a sur**.
 
-### 5.2 Cronograma
+**Paso 22. Tender el cable.** Conectar el RG-6 al adaptador de la salida **OUT** del SAWbird+ (la entrada **IN** ya está conectada a la antena), bajarlo sujeto al tubo con cinchos y conectarlo, con el segundo adaptador, al NESDR SMArt.
 
-**T − 30 min: montaje**
+**Paso 23. Conectar el receptor a la laptop** con la extensión USB, dejando el receptor a 1–2 m de la laptop.
 
-1. Armar el mástil y montar la antena horizontal a ≥ 2 m, con el eje de la V de norte a sur.
-2. Fijar el LNA en el mástil (configuración B) y conectarlo en el orden de la sección 1.
-3. Llevar el coaxial hasta la mesa y conectarlo al receptor. Poner el receptor a 1–2 m de la laptop con la extensión USB.
-4. Conectar el power bank al micro-USB del LNA y comprobar el LED.
-
-**T − 10 min: configuración de SatDump (pestaña Recorder)**
-
-| Parámetro | Valor |
-|---|---|
-| Source | RTL-SDR |
-| Samplerate | 1.024 MS/s (2.048 si la laptop va holgada) |
-| Frequency | 137.900 MHz, o la que se verificó en 4.2 |
-| Gain | El valor encontrado en el banco (sección 3.3) |
-| Bias-Tee | OFF (el NESDR SMArt no lo tiene; el LNA va por power bank) |
-| Pipeline | METEOR M2-x LRPT 72k (u 80k según 4.2) |
-| Processing en vivo | Activado |
-| Record baseband | Activado, para reprocesar después si algo falla |
-| DC Blocking | Activado |
-
-Pulsar **Start** en el receptor para ver la cascada y confirmar que solo hay ruido. Todavía no aparecerá la señal.
-
-**AOS (el satélite sale por el horizonte)**
-
-1. Pulsar **Start** en el procesamiento (o dejarlo iniciado desde antes; no pierde nada).
-2. A los pocos minutos, cuando el satélite suba de 10–20°, aparece en la cascada una banda de unos 100–120 kHz de ancho, cerca de la frecuencia central, que se desplaza lentamente por el Doppler.
-
-**Durante el pase**
-
-| Indicador en SatDump | Significado |
-|---|---|
-| Constelación con **4 nubes separadas** | Buena señal |
-| Constelación como una sola mancha | Señal insuficiente |
-| **Viterbi** en verde (lock) | La demodulación está enganchada |
-| **Reed-Solomon** en verde o amarillo | Los bloques se decodifican; se están generando líneas de imagen |
-| SNR ≥ 5 dB | Suficiente para decodificar |
-
-Si la señal se pierde a media pasada (típico del N2-3), girar la V lentamente ±30° y esperar unos segundos por posición.
-
-Anotar la SNR máxima y la hora a la que se enganchó y se soltó el Viterbi.
-
-**LOS (el satélite se pone)**
-
-Pulsar **Stop**. SatDump termina de procesar y guarda en la carpeta de salida las imágenes por canal (APID 64, 65, 67), los compuestos RGB y, si se activó, la proyección con mapa.
-
-### 5.3 Si el procesamiento en vivo dejó huecos
-
-Abrir la pestaña **Offline processing**, elegir el mismo pipeline, como entrada el archivo baseband grabado y como formato el que se usó al grabar. Activar `fill_missing` y procesar. Con frecuencia se recuperan más líneas que en vivo.
+**Paso 24. Encender el amplificador:** conectar el power bank al micro-USB del SAWbird+ y comprobar el LED.
 
 ---
 
-## 6. Solución de problemas
+## Fase 6. Configurar SatDump (10 minutos antes del pase)
 
-| Síntoma | Causa probable | Qué hacer |
+**Paso 25.** Pestaña **Recorder**, sección **Device**:
+
+| Control | Valor |
+|---|---|
+| Lista desplegable | Nooelec NESDR SMArt v5 |
+| Decimation | 1 |
+| MHz (LO offset) | 0 |
+| Samplerate | 1.024 MS/s |
+| PPM | 0 |
+| LNA Gain | La anotada en el paso 13 |
+| AGC | Desactivado |
+| Bias-Tee | Desactivado |
+
+Pulsar **Start** en la sección **Device**. En la cascada solo debe verse ruido; la señal aparecerá cuando el satélite suba.
+
+**Paso 26.** Sección **Processing**:
+
+1. En la lista de pipelines elegir **METEOR M2-x LRPT 72k** (o **METEOR M2-x LRPT 80k**, según el paso 17).
+2. En **Freq** elegir **Primary** (137.900 MHz) o **Backup** (137.100 MHz), según el paso 17. Esto cambia la frecuencia de la sección Device; comprobar que los dígitos grandes muestren 137.900.000 o 137.100.000.
+3. En los parámetros del pipeline: **METEOR Satellite** en **Auto**, **Use RS Check** activado y **Fill Missing Data** activado.
+4. Pulsar **Start** de la sección **Processing**. A la derecha de la cascada se abre la pestaña **Live Processing** con los indicadores del decodificador.
+
+Después, en la sección **Recording**, dejar **Format** en el valor que trae y pulsar **Start**. El estado cambia de **IDLE** a **RECORDING**. Esta grabación sirve para reprocesar el pase si algo falla.
+
+**Paso 27.** Comprobar de nuevo que el LED del SAWbird+ sigue encendido (algunos power bank se apagan solos con consumos bajos).
+
+---
+
+## Fase 7. Recepción del pase
+
+**Paso 28. AOS.** Unos minutos después de la hora de inicio, cuando el satélite supere 10–20° de elevación, aparece en la cascada una banda de unos 120 kHz de ancho cerca del centro, que se desplaza lentamente.
+
+**Paso 29. Vigilar los indicadores** en la pestaña **Live Processing**:
+
+| Recuadro | Indicador | Correcto | Insuficiente |
+|---|---|---|---|
+| Constelación (gráfica a la izquierda) | Forma de los puntos | 4 nubes de puntos separadas | Una sola mancha |
+| Signal | **SNR (dB)** y **Peak SNR (dB)** | Naranja (2–10 dB) o verde (más de 10 dB) | Rojo (menos de 2 dB) |
+| Viterbi | **State** y **BER** | **SYNCED** en verde | **NOSYNC** en rojo |
+| Deframer | **State** | **SYNCED** en verde | **NOSYNC** o **SYNCING** |
+| Reed-Solomon | **RS** (cuatro números) | Verdes o naranjas | Rojos |
+
+**Paso 30. Si la señal se pierde** a mitad del pase, girar la antena lentamente ±30° y esperar unos segundos en cada posición.
+
+**Paso 31. Anotar** el **Peak SNR (dB)** y las horas en que el Viterbi pasó a **SYNCED** y volvió a **NOSYNC**.
+
+**Paso 32. LOS.** Cuando termine el pase y la banda desaparezca, pulsar en este orden: **Stop** de **Recording**, **Stop** de **Processing** (esperar a que termine de generar las imágenes) y **Stop** de **Device**.
+
+**Paso 33.** Desconectar el power bank del SAWbird+.
+
+---
+
+## Fase 8. Revisar los resultados
+
+**Paso 34. Abrir las imágenes.** Las carpetas se definen en **Settings → File Input/Output**. Con la configuración actual de esta laptop:
+
+| Qué | Carpeta |
+|---|---|
+| Resultados del procesamiento en vivo | `OneDrive\Documents\live_output`, una subcarpeta por pase |
+| Grabación de la señal (baseband) | `OneDrive\Documents` |
+
+Dentro de la carpeta del pase, **MSU-MR** tiene las imágenes de cada canal y los compuestos en color, y **MSU-MR (Filled)** tiene las mismas imágenes con las líneas perdidas rellenadas. También se pueden abrir desde la pestaña **Viewer** de SatDump.
+
+**Paso 35. Si la imagen salió incompleta**, reprocesar la grabación:
+
+1. Pestaña **Offline processing**.
+2. Elegir el mismo pipeline del pase (**METEOR M2-x LRPT 72k** u **80k**).
+3. **Input File**: el archivo grabado en el paso 26.
+4. **Output Directory**: una carpeta nueva y vacía.
+5. **Input Level**: baseband.
+6. Parámetros: **Baseband Format** igual al de la grabación, **Samplerate** 1024000, **DC Blocking** activado y **Fill Missing Data** activado.
+7. Pulsar **Start**.
+
+**Paso 36. Llenar el registro del pase:**
+
+| Campo | Valor |
+|---|---|
+| Fecha, AOS y LOS (hora local) | |
+| Satélite | |
+| Frecuencia y modo | |
+| Elevación máxima | |
+| Sitio | |
+| Altura y orientación de la antena | |
+| Ganancia | |
+| Peak SNR (dB) | |
+| Hora de SYNCED y de NOSYNC del Viterbi | |
+| Resultado (imagen completa, parcial o nada) | |
+| Observaciones | |
+
+La prueba se considera exitosa cuando en un mismo pase la señal aparece a la hora prevista, el Viterbi se mantiene en **SYNCED** al menos 2 minutos y SatDump genera una imagen reconocible.
+
+---
+
+## Solución de problemas
+
+| Síntoma | Causa probable | Solución |
 |---|---|---|
-| SatDump no ve el receptor | Driver o receptor ocupado | Repetir Zadig en ese puerto USB; cerrar SDR++ u otros programas |
-| La cascada se ve igual con y sin LNA | LNA sin alimentar o conectado al revés | Revisar el LED, la fuente de alimentación y el sentido IN/OUT |
-| Muchas líneas y espejos en la cascada a 137 MHz | Saturación por FM o radios cercanas | Bajar ganancia 5 dB; usar el SAWbird+ NOAA; alejarse de repetidoras |
-| Se ve la señal pero la constelación es una mancha | SNR insuficiente | Elegir un pase más alto; subir la antena; girar la V; alejarse del ruido urbano |
-| Viterbi engancha pero no se genera imagen | Tasa equivocada | Cambiar entre pipeline 72k y 80k |
-| No aparece ninguna señal a la hora del pase | Frecuencia equivocada, TLE viejo o hora de la laptop desfasada | Probar 137.100 MHz; actualizar TLE; sincronizar la hora |
-| La imagen sale pero girada o espejada | Pase ascendente (de sur a norte) | Normal; SatDump corrige la orientación al proyectar |
-| La laptop se traba durante el pase | Muestreo alto | Bajar a 1.024 MS/s y cerrar otros programas |
-
----
-
-## 7. Registro de la prueba
-
-Llenar una fila por pase. Con cinco a diez pases se puede comparar la SNR medida con la calculada en la sección 5 del documento de diseño y ajustar el balance de enlace con datos reales.
-
-| Campo | Ejemplo |
-|---|---|
-| Fecha y hora AOS / LOS (local) | 2026-09-28, 15:02 / 15:17 |
-| Satélite | N2-4 |
-| Frecuencia y pipeline | 137.900 MHz, 72k |
-| Elevación máxima | 54° |
-| Sitio y entorno | Campo abierto, rural |
-| Configuración | B, SAWbird+ NOAA por power bank |
-| Ganancia | 25 dB |
-| Altura y orientación de la antena | 2.2 m, eje N–S |
-| SNR máxima | 11.3 dB |
-| Hora de lock / pérdida de Viterbi | 15:05 / 15:14 |
-| Resultado | Imagen completa, 3 canales |
-| Observaciones | Pérdida de 20 s al girar la V |
-
-Si al mismo tiempo la estación meteorológica CubeCell está enviando datos, anotar también la hora del pase: permite comparar la nubosidad de la imagen con la luz (BH1750), la humedad y la lluvia medidas en tierra en ese mismo minuto.
-
----
-
-## 8. Criterio de éxito de la prueba de campo
-
-La prueba se considera superada si se cumplen tres cosas en un mismo pase: la señal aparece en la cascada a la hora predicha, el Viterbi engancha durante al menos 2 minutos seguidos y SatDump genera al menos una imagen reconocible (costa, nubes o relieve). Con eso la cadena hardware y software queda validada, y lo que sigue es optimizar el enlace para el N2-3.
+| La cascada solo muestra una línea delgada al centro | Frecuencia fuera de la banda; casi siempre porque **MHz (LO offset)** tiene un valor (se ve en verde) | Poner **MHz (LO offset)** en 0 y volver a escribir la frecuencia en MHz con Ctrl + clic |
+| SatDump no detecta el receptor | Driver no instalado en ese puerto, o receptor ocupado por otro programa | Repetir el paso 1; cerrar otros programas de radio |
+| El LED del SAWbird+ no enciende | Power bank apagado o sin carga | Encender o cambiar el power bank; probar otro cable micro-USB |
+| La cascada no cambia al encender el amplificador | Amplificador conectado al revés | Antena a **IN**, cable hacia el receptor a **OUT** |
+| Muchas líneas o espejos en la cascada, o la constelación deformada con señal fuerte | Receptor saturado por ganancia excesiva | Bajar **LNA Gain** a 0–1.4 dB (paso 13) |
+| No aparece ninguna señal a la hora del pase | Frecuencia distinta, TLE viejos u hora de la laptop desfasada | Cambiar **Freq** entre **Primary** y **Backup**; repetir los pasos 4 y 5 |
+| Aparece la señal pero la constelación es una mancha | Señal débil | Elegir un pase más alto; subir la antena; girarla ±30° |
+| Se ve la señal pero el Viterbi no pasa a SYNCED | Modo equivocado | Detener **Processing** y cambiar el pipeline entre 72k y 80k |
+| La laptop se traba durante el pase | Carga excesiva | Mantener 1.024 MS/s y cerrar otros programas |
+| La imagen sale invertida | Pase de sur a norte | Es normal; se corrige al proyectarla en la pestaña **Viewer** |
