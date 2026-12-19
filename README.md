@@ -1,5 +1,7 @@
 # Meteor-M N2-3: estación receptora y estación meteorológica
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25427637.svg)](https://doi.org/10.5281/zenodo.25427637)
+
 Proyecto académico. Ubicación de referencia usada en los cálculos: Pabellón de Arteaga, Aguascalientes (22.15° N, 102.27° O, ~1900 m).
 
 Dos trabajos complementarios bajo un mismo techo: recibir las imágenes que emite un satélite meteorológico polar, y construir una estación meteorológica terrestre que mida las mismas variables desde el suelo. Juntos permiten comparar lo que ve el satélite con lo que ocurre bajo él.
