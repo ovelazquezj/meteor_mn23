@@ -31,7 +31,7 @@ Puntos clave de esa parte:
 | `passes.py` | Predicción de pases sobre Pabellón de Arteaga a partir de un TLE |
 | `tle_57166.txt` | Elementos orbitales del satélite (envejecen: descargar de CelesTrak antes de usar) |
 
-**Fuentes primarias** en [`fuentes/`](fuentes/): informes CGMS de Roshydromet, el artículo de Dascal et al. sobre recepción LRPT con SDR, y las hojas de datos del receptor y del amplificador.
+**Fuentes primarias** listadas en [`fuentes/`](fuentes/) con su enlace oficial: informes CGMS de Roshydromet, el artículo de Dascal et al. sobre recepción LRPT con SDR, y las hojas de datos del receptor y del amplificador.
 
 ### 2. Estación meteorológica LoRaWAN
 
