@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "Meteor-M N2-3: estación receptora y estación meteorológica"
+abstract: >-
+  Proyecto académico didáctico: estación terrena para recibir imágenes del satélite meteorológico Meteor-M N2-3 y estación meteorológica terrestre con LoRaWAN, para comparar lo que ve el satélite con lo que ocurre bajo él.
+authors:
+  - family-names: "Velazquez Juarez"
+    given-names: "Omar Francisco"
+    orcid: "https://orcid.org/0009-0000-0741-7237"
+repository-code: "https://github.com/ovelazquezj/meteor_mn23"
+version: "1.0.0"
+license: MIT
+keywords:
+  - "Meteor-M N2-3"
+  - "satellite reception"
+  - "SDR"
+  - "weather station"
+  - "LoRaWAN"
+  - "education"
