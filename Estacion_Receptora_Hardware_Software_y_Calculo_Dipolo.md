@@ -20,6 +20,8 @@ Los scripts que generan todos los números de este documento están en la carpet
 | 6 | **Computadora** | Laptop Windows 10/11, Linux o macOS con USB 2.0/3.0 y ≥ 4 GB RAM. Alternativas: Raspberry Pi 4/5 u Orange Pi 5 (SatDump nativo), teléfono Android con cable OTG | Ejecuta SatDump y el seguimiento | ya disponible |
 | 7 | Opcional | Bloque DC en línea (si el LNA se alimenta por USB y no por bias-tee), analizador NanoVNA (~50 USD) para verificar la resonancia de la antena | Verificación | 0–60 |
 
+> **Nota (estación construida).** La estación se armó finalmente con un **Nooelec NESDR SMArt** (RTL2832U + R820T2, TCXO 0,5 ppm), que no tiene bias-tee: el SAWbird+ se alimenta con un power bank de 5 V. Los cálculos de este documento suponen el RTL-SDR Blog V4. Montaje y configuración reales: [`Guia_Prueba_de_Campo.md`](Guia_Prueba_de_Campo.md).
+
 **Costo total de la estación básica: aproximadamente 100–150 USD** (sin computadora).
 
 **Diagrama de la cadena de recepción**
